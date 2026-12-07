@@ -1,5 +1,4 @@
 import React, { useState, useMemo } from 'react';
-import { MBU_LOGO } from '../data/assets';
 import { StudentCard } from '../components/StudentCard';
 import { experimentsData } from '../data/experimentsData';
 import { subjectsConfig } from '../data/subjectsConfig';
@@ -172,41 +171,28 @@ export const HomePage = ({
   };
 
   return (
-    <div className="max-w-[1220px] mx-auto px-4 py-5 md:py-7 space-y-6">
-      {/* Top Hero Command Center Header + MBU Branding + Student Card */}
-      <div className="flex flex-col lg:flex-row gap-6 items-start justify-between">
-        <div className="flex-1 min-w-0 w-full">
-          {/* Mohan Babu University Crest Pill */}
-          <div className="inline-flex items-center gap-3 bg-white/95 dark:bg-gradient-to-r dark:from-white dark:via-cyan-50 dark:to-white px-4 py-1.5 rounded-2xl shadow-sm dark:shadow-[0_0_24px_rgba(65,183,255,0.28)] border border-slate-200/90 dark:border-cyan-200/50 mb-4">
-            <img
-              src={MBU_LOGO}
-              alt="Mohan Babu University"
-              className="h-9 sm:h-10 w-auto object-contain"
-            />
-            <div className="h-6 w-px bg-slate-200" />
-            <div className="text-left leading-tight pr-1">
-              <span className="block text-[10px] font-extrabold tracking-widest text-blue-700 uppercase">
-                Mohan Babu University
-              </span>
-              <span className="block text-[10px] font-mono text-slate-500">
-                Tirupati · Dept. of Data Science
-              </span>
-            </div>
+    <div className="max-w-[1220px] mx-auto px-4 pt-3 pb-7 space-y-6">
+      {/* Command Center Intro + Student Details / Digital ID Card Widget */}
+      <div className="flex flex-col lg:flex-row gap-5 items-stretch lg:items-start justify-between">
+        <div className="flex-1 min-w-0 bg-white/90 dark:bg-gradient-to-br dark:from-[#0c234e]/85 dark:to-[#040f25]/85 border border-slate-200/90 dark:border-[rgba(125,190,255,0.22)] rounded-2xl p-5 shadow-xl backdrop-blur-xl flex flex-col justify-between">
+          <div>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-widest text-blue-600 dark:text-cyan-400">
+              Student Command Center · Unified Platform
+            </span>
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">
+              Welcome back to your Digital Library &amp; Lab Hub
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+              Track Data Science and Cloud Computing syllabus progress, align your target career role with hackathons, practice programming challenges, and launch the Pyodide Wasm or Cloud YAML sandbox in one click.
+            </p>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 dark:from-cyan-300 dark:via-cyan-400 dark:to-blue-400 leading-tight">
-            STUDENT COMMAND CENTER
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-2 max-w-xl leading-relaxed">
-            Your unified academic &amp; engineering launchpad—track Data Science and Cloud Computing subjects, align your target career role with hackathons, and practice live in Pyodide WebAssembly.
-          </p>
-
-          {/* Primary Action Bar */}
-          <div className="flex flex-wrap gap-2.5 mt-4">
+          {/* Primary Quick-Launch Actions */}
+          <div className="flex flex-wrap gap-2.5 mt-4 pt-3 border-t border-slate-200 dark:border-slate-700/40">
             <button
               type="button"
               onClick={onOpenTools}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-bold text-xs shadow-lg shadow-blue-500/20 transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-bold text-xs shadow-lg shadow-blue-500/20 transition-all cursor-pointer"
             >
               <Wrench className="w-4 h-4" />
               <span>Launch Pyodide Playground</span>
@@ -214,7 +200,7 @@ export const HomePage = ({
             <button
               type="button"
               onClick={() => onNavigate('#/cloud-sandbox')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/90 hover:bg-slate-100 dark:bg-[#071430]/90 dark:hover:bg-[#0c234e] text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-cyan-500/30 font-bold text-xs shadow-sm transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#030817]/90 dark:hover:bg-[#0c234e] text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-cyan-500/30 font-bold text-xs shadow-sm transition-all cursor-pointer"
             >
               <Cloud className="w-4 h-4 text-indigo-600 dark:text-cyan-400" />
               <span>Cloud YAML Sandbox</span>
@@ -229,6 +215,129 @@ export const HomePage = ({
             onOpenAbout={onOpenAbout}
             onZoomAvatar={onZoomAvatar}
           />
+        </div>
+      </div>
+
+      {/* ORIGINAL 3-COLUMN CORE BENTO ROW: MODULES, LAB EXPERIMENTS, TOOLS & PLAYGROUND */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {/* Card 1: MODULES */}
+        <div className="bg-white/90 dark:bg-gradient-to-br dark:from-[#0c234e]/85 dark:to-[#040f25]/85 border border-slate-200/90 dark:border-[rgba(125,190,255,0.22)] rounded-2xl p-5 shadow-xl backdrop-blur-xl hover:border-blue-400 dark:hover:border-cyan-400/50 transition-all flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <span className="text-lg">📚</span> MODULES
+              </h2>
+              <span className="text-xs text-blue-600 dark:text-cyan-300 font-mono font-medium">
+                5 Modules
+              </span>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mb-4">
+              Comprehensive lecture notes, 3Vs of data, preprocessing, and statistical analytics.
+            </p>
+            <div className="flex flex-wrap gap-2.5">
+              {[1, 2, 3, 4, 5].map((num) => (
+                <button
+                  key={num}
+                  type="button"
+                  onClick={() => onNavigate(`#/module/${num}`)}
+                  className="min-w-[54px] px-4 py-2.5 text-center font-bold text-lg rounded-xl bg-slate-100 hover:bg-gradient-to-r hover:from-blue-600 hover:to-cyan-500 text-slate-800 hover:text-white border border-slate-200 hover:border-blue-400 dark:bg-[#030817] dark:hover:bg-gradient-to-r dark:hover:from-blue-600 dark:hover:to-cyan-500 dark:text-slate-200 dark:hover:text-white dark:border-[rgba(125,190,255,0.20)] dark:hover:border-cyan-400 transition-all shadow-sm cursor-pointer"
+                >
+                  {num}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-5 pt-3 border-t border-slate-200 dark:border-slate-700/40">
+            <button
+              type="button"
+              onClick={() => onNavigate('#/modules')}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-cyan-300 dark:hover:text-cyan-200 cursor-pointer"
+            >
+              <span>Browse All Syllabus Notes</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Card 2: LAB EXPERIMENTS */}
+        <div className="bg-white/90 dark:bg-gradient-to-br dark:from-[#0c234e]/85 dark:to-[#040f25]/85 border border-slate-200/90 dark:border-[rgba(125,190,255,0.22)] rounded-2xl p-5 shadow-xl backdrop-blur-xl hover:border-blue-400 dark:hover:border-cyan-400/50 transition-all flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <span className="text-lg">🧪</span> LAB EXPERIMENTS
+              </h2>
+              <span className="text-xs text-blue-600 dark:text-cyan-300 font-mono font-medium">
+                10 Labs (25 Parts)
+              </span>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mb-4">
+              Interactive Python lab codes with real-time compilation, plots, and expected outputs.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {expNumbers.map((num) => {
+                const parts = experimentsData.filter((e) => e.expNumber === num);
+                const hasSub = parts.length > 1;
+                return (
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => handleExpClick(num)}
+                    className="min-w-[48px] px-3.5 py-2 text-center font-bold text-base rounded-xl bg-slate-100 hover:bg-gradient-to-r hover:from-blue-600 hover:to-cyan-500 text-slate-800 hover:text-white border border-slate-200 hover:border-blue-400 dark:bg-[#030817] dark:hover:bg-gradient-to-r dark:hover:from-blue-600 dark:hover:to-cyan-500 dark:text-slate-200 dark:hover:text-white dark:border-[rgba(125,190,255,0.20)] dark:hover:border-cyan-400 transition-all relative group shadow-sm cursor-pointer"
+                  >
+                    {num}
+                    {hasSub && (
+                      <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-blue-600 dark:bg-cyan-400 ring-2 ring-white dark:ring-[#030817]" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="mt-5 pt-3 border-t border-slate-200 dark:border-slate-700/40">
+            <button
+              type="button"
+              onClick={() => onNavigate('#/exps')}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-cyan-300 dark:hover:text-cyan-200 cursor-pointer"
+            >
+              <span>View Full Lab Directory</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Card 3: TOOLS & PLAYGROUND */}
+        <div className="bg-white/90 dark:bg-gradient-to-br dark:from-[#0c234e]/85 dark:to-[#040f25]/85 border border-slate-200/90 dark:border-[rgba(125,190,255,0.22)] rounded-2xl p-5 shadow-xl backdrop-blur-xl hover:border-blue-400 dark:hover:border-cyan-400/50 transition-all flex flex-col justify-between md:col-span-2 lg:col-span-1">
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <span className="text-lg">🛠️</span> TOOLS &amp; PLAYGROUND
+              </h2>
+              <span className="text-xs text-emerald-600 dark:text-emerald-400 font-mono font-medium">
+                Pyodide Wasm
+              </span>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mb-4">
+              Run real Data Science experiments directly in the browser with Pyodide without installing Python locally.
+            </p>
+            <div className="p-3 bg-slate-50 dark:bg-[#030817]/80 rounded-xl border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 space-y-1.5 font-mono">
+              <div>✓ NumPy, Pandas, Scipy</div>
+              <div>✓ Matplotlib &amp; Seaborn Graphics</div>
+              <div>✓ Scikit-Learn ML Models</div>
+            </div>
+          </div>
+
+          <div className="mt-5 pt-3 border-t border-slate-200 dark:border-slate-700/40">
+            <button
+              type="button"
+              onClick={onOpenTools}
+              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-blue-500/20 dark:shadow-cyan-500/20 transition-all cursor-pointer"
+            >
+              <Wrench className="w-4 h-4" />
+              <span>Launch Interactive Playground</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -509,94 +618,6 @@ export const HomePage = ({
               <span>Continue SkillLearn</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Compact Quick-Launch Dock for Data Science Modules & Labs */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Data Science Modules Quick Dock */}
-        <div className="bg-white/90 dark:bg-[#071430]/85 border border-slate-200/90 dark:border-[rgba(125,190,255,0.22)] rounded-2xl p-5 shadow-lg backdrop-blur-xl">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
-              Quick Jump · Syllabus Modules
-            </h3>
-            <button
-              type="button"
-              onClick={() => onSelectSubject('data-science')}
-              className="text-xs font-semibold text-blue-600 dark:text-cyan-400 hover:underline cursor-pointer"
-            >
-              All Subjects →
-            </button>
-          </div>
-
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-mono font-bold text-blue-600 dark:text-cyan-400 w-24">
-                Data Science:
-              </span>
-              {[1, 2, 3, 4, 5].map((num) => (
-                <button
-                  key={`ds-m-${num}`}
-                  type="button"
-                  onClick={() => onNavigate(`#/module/${num}`)}
-                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-blue-600 text-slate-800 hover:text-white dark:bg-[#030817] dark:hover:bg-blue-600 dark:text-slate-200 border border-slate-200 dark:border-slate-800 transition-all cursor-pointer"
-                >
-                  M{num}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-mono font-bold text-indigo-600 dark:text-indigo-300 w-24">
-                Cloud Comp.:
-              </span>
-              {[1, 2, 3, 4, 5].map((num) => (
-                <button
-                  key={`cc-m-${num}`}
-                  type="button"
-                  onClick={() => onNavigate(`#/cloud-module/${num}`)}
-                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-indigo-600 text-slate-800 hover:text-white dark:bg-[#030817] dark:hover:bg-indigo-600 dark:text-slate-200 border border-slate-200 dark:border-slate-800 transition-all cursor-pointer"
-                >
-                  M{num}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Data Science Lab Experiments Quick Dock */}
-        <div className="bg-white/90 dark:bg-[#071430]/85 border border-slate-200/90 dark:border-[rgba(125,190,255,0.22)] rounded-2xl p-5 shadow-lg backdrop-blur-xl">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
-              Quick Jump · Python Lab Experiments (1–10)
-            </h3>
-            <button
-              type="button"
-              onClick={() => onNavigate('#/exps')}
-              className="text-xs font-semibold text-blue-600 dark:text-cyan-400 hover:underline cursor-pointer"
-            >
-              Full Directory →
-            </button>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {expNumbers.map((num) => {
-              const parts = experimentsData.filter((e) => e.expNumber === num);
-              const hasSub = parts.length > 1;
-              return (
-                <button
-                  key={num}
-                  type="button"
-                  onClick={() => handleExpClick(num)}
-                  className="min-w-[44px] px-3 py-1.5 text-center font-bold text-xs rounded-xl bg-slate-100 hover:bg-gradient-to-r hover:from-blue-600 hover:to-cyan-500 text-slate-800 hover:text-white border border-slate-200 dark:bg-[#030817] dark:text-slate-200 dark:border-slate-800 transition-all relative shadow-sm cursor-pointer"
-                >
-                  {num}
-                  {hasSub && (
-                    <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-blue-600 dark:bg-cyan-400 ring-2 ring-white dark:ring-[#030817]" />
-                  )}
-                </button>
-              );
-            })}
           </div>
         </div>
       </div>

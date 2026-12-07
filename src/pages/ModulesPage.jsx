@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { getSubjectConfig } from '../data/subjectsConfig';
-import { ArrowLeft, Edit3, Check, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Edit3, Check, RotateCcw, Database, Cloud } from 'lucide-react';
 
-export const ModulesPage = ({ subjectId = 'data-science', moduleId = 1, onNavigate }) => {
+export const ModulesPage = ({ subjectId = 'data-science', moduleId = 1, onNavigate, onSwitchSubject }) => {
   const subjectConfig = getSubjectConfig(subjectId);
   const modulesList = subjectConfig.modules;
   const currentModIndex = Math.max(0, Math.min(modulesList.length - 1, (parseInt(moduleId, 10) || 1) - 1));
@@ -55,7 +55,48 @@ export const ModulesPage = ({ subjectId = 'data-science', moduleId = 1, onNaviga
   };
 
   return (
-    <div className="max-w-[1100px] mx-auto px-4 py-6 pb-12">
+    <div className="max-w-[1100px] mx-auto px-4 py-4 pb-12">
+        {/* Subject Toggle Bar (Data Science 5 Modules vs Cloud Computing 5 Modules) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4 p-3 rounded-2xl bg-white/90 dark:bg-[#071430]/85 border border-slate-200/90 dark:border-[rgba(125,190,255,0.22)] shadow-sm backdrop-blur-xl">
+          <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+            Syllabus Modules Subject:
+          </span>
+          <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-[#030817] border border-slate-200 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={() =>
+                onSwitchSubject
+                  ? onSwitchSubject('data-science')
+                  : onNavigate?.('#/modules')
+              }
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                subjectConfig.id === 'data-science'
+                  ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Database className="w-3.5 h-3.5" />
+              <span>Data Science (5 Modules)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onSwitchSubject
+                  ? onSwitchSubject('cloud-computing')
+                  : onNavigate?.('#/cloud-modules')
+              }
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                subjectConfig.id === 'cloud-computing'
+                  ? 'bg-gradient-to-r from-indigo-600 to-cyan-500 text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Cloud className="w-3.5 h-3.5" />
+              <span>Cloud Computing (5 Modules)</span>
+            </button>
+          </div>
+        </div>
+
         {/* Header Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-3">

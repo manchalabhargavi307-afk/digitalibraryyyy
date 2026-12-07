@@ -176,18 +176,19 @@ export const App = () => {
     );
   }
 
-  // Determine active top-level tab for the 5-tab navigation shell
+  // Determine active top-level tab for the navigation shell
   let activeTab = 'home';
-  if (
-    route === 'subjects' ||
+  if (route === 'subjects') {
+    activeTab = 'subjects';
+  } else if (
     route === 'modules' ||
     route === 'module' ||
-    route === 'exps' ||
     route === 'cloud-modules' ||
-    route === 'cloud-module' ||
-    route === 'cloud-labs'
+    route === 'cloud-module'
   ) {
-    activeTab = 'subjects';
+    activeTab = 'modules';
+  } else if (route === 'exps' || route === 'cloud-labs') {
+    activeTab = 'experiments';
   } else if (route === 'hackathons') {
     activeTab = 'hackathons';
   } else if (route === 'skilllearn') {
@@ -224,21 +225,61 @@ export const App = () => {
     }
 
     if (route === 'modules') {
-      return <ModulesPage subjectId="data-science" moduleId={1} onNavigate={goTo} />;
+      return (
+        <ModulesPage
+          subjectId="data-science"
+          moduleId={1}
+          onNavigate={goTo}
+          onSwitchSubject={(subId) => {
+            setActiveSubject(subId);
+            goTo(subId === 'cloud-computing' ? '#/cloud-modules' : '#/modules');
+          }}
+        />
+      );
     }
 
     if (route === 'module') {
       const modId = parseInt(parts[1], 10) || 1;
-      return <ModulesPage subjectId="data-science" moduleId={modId} onNavigate={goTo} />;
+      return (
+        <ModulesPage
+          subjectId="data-science"
+          moduleId={modId}
+          onNavigate={goTo}
+          onSwitchSubject={(subId) => {
+            setActiveSubject(subId);
+            goTo(subId === 'cloud-computing' ? '#/cloud-modules' : '#/modules');
+          }}
+        />
+      );
     }
 
     if (route === 'cloud-modules') {
-      return <ModulesPage subjectId="cloud-computing" moduleId={1} onNavigate={goTo} />;
+      return (
+        <ModulesPage
+          subjectId="cloud-computing"
+          moduleId={1}
+          onNavigate={goTo}
+          onSwitchSubject={(subId) => {
+            setActiveSubject(subId);
+            goTo(subId === 'cloud-computing' ? '#/cloud-modules' : '#/modules');
+          }}
+        />
+      );
     }
 
     if (route === 'cloud-module') {
       const modId = parseInt(parts[1], 10) || 1;
-      return <ModulesPage subjectId="cloud-computing" moduleId={modId} onNavigate={goTo} />;
+      return (
+        <ModulesPage
+          subjectId="cloud-computing"
+          moduleId={modId}
+          onNavigate={goTo}
+          onSwitchSubject={(subId) => {
+            setActiveSubject(subId);
+            goTo(subId === 'cloud-computing' ? '#/cloud-modules' : '#/modules');
+          }}
+        />
+      );
     }
 
     if (route === 'exps') {
@@ -248,6 +289,10 @@ export const App = () => {
           onNavigate={navigateToExperiment}
           onOpenLab={handleOpenLab}
           onBack={() => goTo('#/subjects/data-science')}
+          onSwitchSubject={(subId) => {
+            setActiveSubject(subId);
+            goTo(subId === 'cloud-computing' ? '#/cloud-labs' : '#/exps');
+          }}
         />
       );
     }
@@ -259,6 +304,10 @@ export const App = () => {
           onNavigate={navigateToExperiment}
           onOpenLab={handleOpenLab}
           onBack={() => goTo('#/subjects/cloud-computing')}
+          onSwitchSubject={(subId) => {
+            setActiveSubject(subId);
+            goTo(subId === 'cloud-computing' ? '#/cloud-labs' : '#/exps');
+          }}
         />
       );
     }
@@ -309,10 +358,11 @@ export const App = () => {
     <div className="relative min-h-screen flex flex-col text-slate-900 dark:text-slate-100 font-sans overflow-x-hidden transition-colors duration-300">
       <DataStreamBackground />
 
-      {/* Persistent 5-Tab Platform Top Bar */}
+      {/* Persistent Restored MBU Header + Two-Tier Glassmorphic Nav Bar */}
       <TopNavBar
         activeTab={activeTab}
         activeSubject={resolvedSubject}
+        currentRoute={currentRoute}
         onNavigate={goTo}
         onSelectSubject={handleSelectSubject}
         onOpenIdCard={() => setIsIdCardOpen(true)}

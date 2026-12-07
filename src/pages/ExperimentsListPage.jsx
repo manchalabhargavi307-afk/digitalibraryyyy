@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { getSubjectConfig } from '../data/subjectsConfig';
-import { ArrowLeft, Search, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Search, ChevronRight, Database, Cloud } from 'lucide-react';
 
-export const ExperimentsListPage = ({ subjectId = 'data-science', onNavigate, onOpenLab, onBack }) => {
+export const ExperimentsListPage = ({ subjectId = 'data-science', onNavigate, onOpenLab, onBack, onSwitchSubject }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const subjectConfig = getSubjectConfig(subjectId);
 
@@ -24,7 +24,48 @@ export const ExperimentsListPage = ({ subjectId = 'data-science', onNavigate, on
   };
 
   return (
-    <div className="max-w-[1100px] mx-auto px-4 py-6 pb-16">
+    <div className="max-w-[1100px] mx-auto px-4 py-4 pb-16">
+        {/* Subject Toggle Bar (Data Science 10 Labs / 25 Parts vs Cloud Computing 6 Labs) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4 p-3 rounded-2xl bg-white/90 dark:bg-[#071430]/85 border border-slate-200/90 dark:border-[rgba(125,190,255,0.22)] shadow-sm backdrop-blur-xl">
+          <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+            Lab Experiments Subject:
+          </span>
+          <div className="inline-flex flex-wrap p-1 rounded-xl bg-slate-100 dark:bg-[#030817] border border-slate-200 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={() =>
+                onSwitchSubject
+                  ? onSwitchSubject('data-science')
+                  : (window.location.hash = '#/exps')
+              }
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                subjectConfig.id === 'data-science'
+                  ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Database className="w-3.5 h-3.5" />
+              <span>Data Science (10 Labs / 25 Parts)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onSwitchSubject
+                  ? onSwitchSubject('cloud-computing')
+                  : (window.location.hash = '#/cloud-labs')
+              }
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                subjectConfig.id === 'cloud-computing'
+                  ? 'bg-gradient-to-r from-indigo-600 to-cyan-500 text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Cloud className="w-3.5 h-3.5" />
+              <span>Cloud Computing (6 Labs)</span>
+            </button>
+          </div>
+        </div>
+
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-3">
