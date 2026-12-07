@@ -1,7 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { StudentCard } from '../components/StudentCard';
-import { experimentsData } from '../data/experimentsData';
-import { subjectsConfig } from '../data/subjectsConfig';
+import { subjectsConfig, getSubjectConfig } from '../data/subjectsConfig';
+import { getSubjectModules } from '../utils/syllabusStorage';
 import { hackathonItemsData } from '../data/careerHackathonData';
 import {
   programmingLanguageTracks,
@@ -51,9 +51,12 @@ function getAndUpdateStreak() {
 }
 
 export const HomePage = ({
+  activeSubject = 'data-science',
   onNavigate,
   onSelectSubject,
   onOpenExperiment,
+  onOpenLab,
+  onOpenSandbox,
   onOpenTools,
   onOpenIdCard,
   onOpenAbout,
@@ -61,8 +64,32 @@ export const HomePage = ({
 }) => {
   const { targetRoleId, targetRole, submittedProjects } = useCareer();
   const [activeExpModal, setActiveExpModal] = useState(null);
+  const [syllabusVersion, setSyllabusVersion] = useState(0);
 
-  const expNumbers = Array.from({ length: 10 }, (_, i) => i + 1);
+  useEffect(() => {
+    const bump = () => setSyllabusVersion((v) => v + 1);
+    window.addEventListener('syllabus-updated', bump);
+    return () => window.removeEventListener('syllabus-updated', bump);
+  }, []);
+
+  const activeSubjectConfig = getSubjectConfig(activeSubject);
+  const activeModules = useMemo(
+    () => getSubjectModules(activeSubjectConfig.id),
+    [activeSubjectConfig.id, syllabusVersion]
+  );
+  const dsModulesCount = useMemo(
+    () => getSubjectModules('data-science').length,
+    [syllabusVersion]
+  );
+  const ccModulesCount = useMemo(
+    () => getSubjectModules('cloud-computing').length,
+    [syllabusVersion]
+  );
+
+  const labNumbers = Array.from(
+    { length: activeSubjectConfig.labGroupCount },
+    (_, i) => i + 1
+  );
 
   // Live telemetry computed from localStorage for the 3 Bento Cards
   const stats = useMemo(() => {
@@ -159,14 +186,20 @@ export const HomePage = ({
   }, [targetRole, targetRoleId]);
 
   const handleExpClick = (num) => {
-    const matching = experimentsData.filter((e) => e.expNumber === num);
+    const matching = activeSubjectConfig.labs.filter((e) => e.expNumber === num);
     if (matching.length === 1) {
-      const exp = matching[0];
-      onOpenExperiment(exp.moduleId, exp.id);
+      const lab = matching[0];
+      if (onOpenLab) {
+        onOpenLab(activeSubjectConfig.id, lab);
+      } else {
+        onOpenExperiment(lab.moduleId, lab.id);
+      }
     } else if (matching.length > 1) {
       setActiveExpModal({ num, parts: matching });
-    } else {
-      onOpenExperiment(1, `${num}a`);
+    } else if (activeSubjectConfig.labs[0]) {
+      const fallback = activeSubjectConfig.labs[0];
+      if (onOpenLab) onOpenLab(activeSubjectConfig.id, fallback);
+      else onOpenExperiment(fallback.moduleId, fallback.id);
     }
   };
 
@@ -218,7 +251,7 @@ export const HomePage = ({
         </div>
       </div>
 
-      {/* ORIGINAL 3-COLUMN CORE BENTO ROW: MODULES, LAB EXPERIMENTS, TOOLS & PLAYGROUND */}
+      {/* ORIGINAL 3-COLUMN CORE BENTO ROW (Synced to Last-Opened Subject) */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {/* Card 1: MODULES */}
         <div className="bg-white/90 dark:bg-gradient-to-br dark:from-[#0c234e]/85 dark:to-[#040f25]/85 border border-slate-200/90 dark:border-[rgba(125,190,255,0.22)] rounded-2xl p-5 shadow-xl backdrop-blur-xl hover:border-blue-400 dark:hover:border-cyan-400/50 transition-all flex flex-col justify-between">
@@ -228,21 +261,21 @@ export const HomePage = ({
                 <span className="text-lg">📚</span> MODULES
               </h2>
               <span className="text-xs text-blue-600 dark:text-cyan-300 font-mono font-medium">
-                5 Modules
+                {activeModules.length} Modules · {activeSubjectConfig.shortName}
               </span>
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400 mb-4">
-              Comprehensive lecture notes, 3Vs of data, preprocessing, and statistical analytics.
+              {activeSubjectConfig.modulesDescription}
             </p>
             <div className="flex flex-wrap gap-2.5">
-              {[1, 2, 3, 4, 5].map((num) => (
+              {activeModules.map((mod) => (
                 <button
-                  key={num}
+                  key={mod.id}
                   type="button"
-                  onClick={() => onNavigate(`#/module/${num}`)}
+                  onClick={() => onNavigate(`${activeSubjectConfig.routes.modulesBase}/${mod.id}`)}
                   className="min-w-[54px] px-4 py-2.5 text-center font-bold text-lg rounded-xl bg-slate-100 hover:bg-gradient-to-r hover:from-blue-600 hover:to-cyan-500 text-slate-800 hover:text-white border border-slate-200 hover:border-blue-400 dark:bg-[#030817] dark:hover:bg-gradient-to-r dark:hover:from-blue-600 dark:hover:to-cyan-500 dark:text-slate-200 dark:hover:text-white dark:border-[rgba(125,190,255,0.20)] dark:hover:border-cyan-400 transition-all shadow-sm cursor-pointer"
                 >
-                  {num}
+                  {mod.id}
                 </button>
               ))}
             </div>
@@ -251,10 +284,10 @@ export const HomePage = ({
           <div className="mt-5 pt-3 border-t border-slate-200 dark:border-slate-700/40">
             <button
               type="button"
-              onClick={() => onNavigate('#/modules')}
+              onClick={() => onNavigate(activeSubjectConfig.routes.modulesAll)}
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-cyan-300 dark:hover:text-cyan-200 cursor-pointer"
             >
-              <span>Browse All Syllabus Notes</span>
+              <span>Browse &amp; Edit {activeSubjectConfig.name} Notes</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -265,18 +298,18 @@ export const HomePage = ({
           <div>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <span className="text-lg">🧪</span> LAB EXPERIMENTS
+                <span className="text-lg">🧪</span> {activeSubjectConfig.labsTitle}
               </h2>
               <span className="text-xs text-blue-600 dark:text-cyan-300 font-mono font-medium">
-                10 Labs (25 Parts)
+                {activeSubjectConfig.labsBadge}
               </span>
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400 mb-4">
-              Interactive Python lab codes with real-time compilation, plots, and expected outputs.
+              {activeSubjectConfig.labsDescription}
             </p>
             <div className="flex flex-wrap gap-2">
-              {expNumbers.map((num) => {
-                const parts = experimentsData.filter((e) => e.expNumber === num);
+              {labNumbers.map((num) => {
+                const parts = activeSubjectConfig.labs.filter((e) => e.expNumber === num);
                 const hasSub = parts.length > 1;
                 return (
                   <button
@@ -298,44 +331,48 @@ export const HomePage = ({
           <div className="mt-5 pt-3 border-t border-slate-200 dark:border-slate-700/40">
             <button
               type="button"
-              onClick={() => onNavigate('#/exps')}
+              onClick={() => onNavigate(activeSubjectConfig.routes.labsDirectory)}
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-cyan-300 dark:hover:text-cyan-200 cursor-pointer"
             >
-              <span>View Full Lab Directory</span>
+              <span>View Full {activeSubjectConfig.shortName} Lab Directory</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
 
-        {/* Card 3: TOOLS & PLAYGROUND */}
+        {/* Card 3: TOOLS & PLAYGROUND / SANDBOX */}
         <div className="bg-white/90 dark:bg-gradient-to-br dark:from-[#0c234e]/85 dark:to-[#040f25]/85 border border-slate-200/90 dark:border-[rgba(125,190,255,0.22)] rounded-2xl p-5 shadow-xl backdrop-blur-xl hover:border-blue-400 dark:hover:border-cyan-400/50 transition-all flex flex-col justify-between md:col-span-2 lg:col-span-1">
           <div>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <span className="text-lg">🛠️</span> TOOLS &amp; PLAYGROUND
+                <span className="text-lg">🛠️</span> {activeSubjectConfig.sandbox.title}
               </h2>
               <span className="text-xs text-emerald-600 dark:text-emerald-400 font-mono font-medium">
-                Pyodide Wasm
+                {activeSubjectConfig.sandbox.badge}
               </span>
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400 mb-4">
-              Run real Data Science experiments directly in the browser with Pyodide without installing Python locally.
+              {activeSubjectConfig.sandbox.description}
             </p>
             <div className="p-3 bg-slate-50 dark:bg-[#030817]/80 rounded-xl border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 space-y-1.5 font-mono">
-              <div>✓ NumPy, Pandas, Scipy</div>
-              <div>✓ Matplotlib &amp; Seaborn Graphics</div>
-              <div>✓ Scikit-Learn ML Models</div>
+              {activeSubjectConfig.sandbox.features.map((feat, idx) => (
+                <div key={idx}>✓ {feat}</div>
+              ))}
             </div>
           </div>
 
           <div className="mt-5 pt-3 border-t border-slate-200 dark:border-slate-700/40">
             <button
               type="button"
-              onClick={onOpenTools}
+              onClick={() =>
+                onOpenSandbox
+                  ? onOpenSandbox(activeSubjectConfig.id)
+                  : onOpenTools()
+              }
               className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-blue-500/20 dark:shadow-cyan-500/20 transition-all cursor-pointer"
             >
               <Wrench className="w-4 h-4" />
-              <span>Launch Interactive Playground</span>
+              <span>{activeSubjectConfig.sandbox.buttonLabel}</span>
             </button>
           </div>
         </div>
@@ -388,9 +425,9 @@ export const HomePage = ({
                   />
                 </div>
                 <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 dark:text-slate-400">
-                  <span>5 Modules · 10 Python Labs</span>
+                  <span>{dsModulesCount} Modules · 10 Python Labs</span>
                   <span className="text-blue-600 dark:text-cyan-400 group-hover:underline">
-                    Open →
+                    {activeSubjectConfig.id === 'data-science' ? 'Active ●' : 'Open →'}
                   </span>
                 </div>
               </button>
@@ -417,9 +454,9 @@ export const HomePage = ({
                   />
                 </div>
                 <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 dark:text-slate-400">
-                  <span>5 Modules · 6 Cloud Labs</span>
+                  <span>{ccModulesCount} Modules · 6 Cloud Labs</span>
                   <span className="text-indigo-600 dark:text-cyan-400 group-hover:underline">
-                    Open →
+                    {activeSubjectConfig.id === 'cloud-computing' ? 'Active ●' : 'Open →'}
                   </span>
                 </div>
               </button>

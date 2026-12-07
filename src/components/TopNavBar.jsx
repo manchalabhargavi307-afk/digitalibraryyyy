@@ -67,7 +67,9 @@ export const TopNavBar = ({
     if (activeTab === 'careers') {
       return { emoji: '💼', eyebrow: 'ROLES & PLACEMENT PREP', title: 'CAREERS HUB', subtitle: 'SUBJECT: DIGITAL LIBRARY' };
     }
-    return { emoji: '🏠', eyebrow: 'HOME', title: 'DATA SCIENCE', subtitle: 'SUBJECT: DIGITAL LIBRARY' };
+    return isCloud
+      ? { emoji: '🏠', eyebrow: 'HOME · LAST OPENED SUBJECT (22CS102014)', title: 'CLOUD COMPUTING', subtitle: 'SUBJECT: DIGITAL LIBRARY' }
+      : { emoji: '🏠', eyebrow: 'HOME · LAST OPENED SUBJECT (22DS102006)', title: 'DATA SCIENCE', subtitle: 'SUBJECT: DIGITAL LIBRARY' };
   })();
 
   const primaryItems = [

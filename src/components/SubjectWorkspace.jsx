@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Database,
   Cloud,
@@ -9,6 +9,7 @@ import {
   X
 } from 'lucide-react';
 import { subjectsConfig } from '../data/subjectsConfig';
+import { getSubjectModules } from '../utils/syllabusStorage';
 
 export const SubjectWorkspace = ({
   subjectConfig,
@@ -18,6 +19,14 @@ export const SubjectWorkspace = ({
   onOpenSandbox
 }) => {
   const [activeExpModal, setActiveExpModal] = useState(null);
+  const [liveModules, setLiveModules] = useState(() => getSubjectModules(subjectConfig.id));
+
+  useEffect(() => {
+    const sync = () => setLiveModules(getSubjectModules(subjectConfig.id));
+    sync();
+    window.addEventListener('syllabus-updated', sync);
+    return () => window.removeEventListener('syllabus-updated', sync);
+  }, [subjectConfig.id]);
 
   const isCloud = subjectConfig.id === 'cloud-computing';
   const labNumbers = Array.from({ length: subjectConfig.labGroupCount }, (_, i) => i + 1);
@@ -86,14 +95,14 @@ export const SubjectWorkspace = ({
                 <span>SYLLABUS MODULES</span>
               </h2>
               <span className="text-xs text-blue-600 dark:text-cyan-300 font-mono font-medium">
-                {subjectConfig.modules.length} Modules
+                {liveModules.length} Modules
               </span>
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400 mb-4">
               {subjectConfig.modulesDescription}
             </p>
             <div className="flex flex-wrap gap-2">
-              {subjectConfig.modules.map((mod) => (
+              {liveModules.map((mod) => (
                 <button
                   key={mod.id}
                   type="button"
@@ -224,7 +233,7 @@ export const SubjectWorkspace = ({
           </span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-          {subjectConfig.modules.map((mod) => (
+          {liveModules.map((mod) => (
             <button
               key={mod.id}
               type="button"

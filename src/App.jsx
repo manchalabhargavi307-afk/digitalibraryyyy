@@ -13,6 +13,7 @@ import { ExperimentsListPage } from './pages/ExperimentsListPage';
 import { IdCardModal } from './components/IdCardModal';
 import { AboutModal } from './components/AboutModal';
 import { getExperimentById } from './data/experimentsData';
+import { getLastOpenedSubject, setLastOpenedSubject } from './utils/syllabusStorage';
 
 export const App = () => {
   const [currentRoute, setCurrentRoute] = useState(() => {
@@ -25,14 +26,30 @@ export const App = () => {
       hash.startsWith('#/subjects/cloud-computing') ||
       hash.startsWith('#/cloud-')
     ) {
+      setLastOpenedSubject('cloud-computing');
       return 'cloud-computing';
     }
-    return 'data-science';
+    if (
+      hash.startsWith('#/subjects/data-science') ||
+      hash.startsWith('#/modules') ||
+      hash.startsWith('#/module/') ||
+      hash.startsWith('#/exps') ||
+      hash.startsWith('#/exp/')
+    ) {
+      setLastOpenedSubject('data-science');
+      return 'data-science';
+    }
+    return getLastOpenedSubject();
   });
 
   const [isIdCardOpen, setIsIdCardOpen] = useState(false);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const [zoomedImage, setZoomedImage] = useState(null);
+
+  const updateActiveSubject = useCallback((subjectId) => {
+    setActiveSubject(subjectId);
+    setLastOpenedSubject(subjectId);
+  }, []);
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -43,14 +60,15 @@ export const App = () => {
         hash.startsWith('#/subjects/cloud-computing') ||
         hash.startsWith('#/cloud-')
       ) {
-        setActiveSubject('cloud-computing');
+        updateActiveSubject('cloud-computing');
       } else if (
         hash.startsWith('#/subjects/data-science') ||
         hash.startsWith('#/modules') ||
         hash.startsWith('#/module/') ||
-        hash.startsWith('#/exps')
+        hash.startsWith('#/exps') ||
+        hash.startsWith('#/exp/')
       ) {
-        setActiveSubject('data-science');
+        updateActiveSubject('data-science');
       }
 
       if (hash === '#/id') {
@@ -62,7 +80,7 @@ export const App = () => {
 
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
+  }, [updateActiveSubject]);
 
   const goTo = useCallback((hash) => {
     if (window.location.hash !== hash) {
@@ -103,10 +121,10 @@ export const App = () => {
 
   const handleSelectSubject = useCallback(
     (subjectId) => {
-      setActiveSubject(subjectId);
+      updateActiveSubject(subjectId);
       goTo(`#/subjects/${subjectId}`);
     },
-    [goTo]
+    [goTo, updateActiveSubject]
   );
 
   // Parse Hash Route
@@ -231,7 +249,7 @@ export const App = () => {
           moduleId={1}
           onNavigate={goTo}
           onSwitchSubject={(subId) => {
-            setActiveSubject(subId);
+            updateActiveSubject(subId);
             goTo(subId === 'cloud-computing' ? '#/cloud-modules' : '#/modules');
           }}
         />
@@ -246,7 +264,7 @@ export const App = () => {
           moduleId={modId}
           onNavigate={goTo}
           onSwitchSubject={(subId) => {
-            setActiveSubject(subId);
+            updateActiveSubject(subId);
             goTo(subId === 'cloud-computing' ? '#/cloud-modules' : '#/modules');
           }}
         />
@@ -260,7 +278,7 @@ export const App = () => {
           moduleId={1}
           onNavigate={goTo}
           onSwitchSubject={(subId) => {
-            setActiveSubject(subId);
+            updateActiveSubject(subId);
             goTo(subId === 'cloud-computing' ? '#/cloud-modules' : '#/modules');
           }}
         />
@@ -275,7 +293,7 @@ export const App = () => {
           moduleId={modId}
           onNavigate={goTo}
           onSwitchSubject={(subId) => {
-            setActiveSubject(subId);
+            updateActiveSubject(subId);
             goTo(subId === 'cloud-computing' ? '#/cloud-modules' : '#/modules');
           }}
         />
@@ -290,7 +308,7 @@ export const App = () => {
           onOpenLab={handleOpenLab}
           onBack={() => goTo('#/subjects/data-science')}
           onSwitchSubject={(subId) => {
-            setActiveSubject(subId);
+            updateActiveSubject(subId);
             goTo(subId === 'cloud-computing' ? '#/cloud-labs' : '#/exps');
           }}
         />
@@ -305,7 +323,7 @@ export const App = () => {
           onOpenLab={handleOpenLab}
           onBack={() => goTo('#/subjects/cloud-computing')}
           onSwitchSubject={(subId) => {
-            setActiveSubject(subId);
+            updateActiveSubject(subId);
             goTo(subId === 'cloud-computing' ? '#/cloud-labs' : '#/exps');
           }}
         />
@@ -343,9 +361,12 @@ export const App = () => {
 
     return (
       <HomePage
+        activeSubject={resolvedSubject}
         onNavigate={goTo}
         onSelectSubject={handleSelectSubject}
         onOpenExperiment={navigateToExperiment}
+        onOpenLab={handleOpenLab}
+        onOpenSandbox={handleOpenSandbox}
         onOpenTools={() => goTo('#/tools')}
         onOpenIdCard={() => setIsIdCardOpen(true)}
         onOpenAbout={() => setIsAboutOpen(true)}
