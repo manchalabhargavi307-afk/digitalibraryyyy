@@ -1,16 +1,15 @@
 import React, { useState } from 'react';
-import { experimentsData } from '../data/experimentsData';
-import { DataStreamBackground } from '../components/DataStreamBackground';
-import { ThemeToggle } from '../components/ThemeToggle';
+import { getSubjectConfig } from '../data/subjectsConfig';
 import { ArrowLeft, Search, ChevronRight } from 'lucide-react';
 
-export const ExperimentsListPage = ({ onNavigate }) => {
+export const ExperimentsListPage = ({ subjectId = 'data-science', onNavigate, onOpenLab, onBack }) => {
   const [searchQuery, setSearchQuery] = useState('');
+  const subjectConfig = getSubjectConfig(subjectId);
 
-  // Group by experiment number
+  // Group by experiment/lab number
   const grouped = {};
-  for (let i = 1; i <= 10; i++) {
-    grouped[i] = experimentsData.filter(e => e.expNumber === i);
+  for (let i = 1; i <= subjectConfig.labGroupCount; i++) {
+    grouped[i] = subjectConfig.labs.filter((e) => e.expNumber === i);
   }
 
   const matchesSearch = (exp) => {
@@ -25,34 +24,30 @@ export const ExperimentsListPage = ({ onNavigate }) => {
   };
 
   return (
-    <div className="relative min-h-screen text-slate-900 dark:text-slate-100 font-sans pb-16 transition-colors duration-300">
-      <DataStreamBackground />
-
-      <div className="relative z-10 max-w-[1100px] mx-auto px-4 py-5">
+    <div className="max-w-[1100px] mx-auto px-4 py-6 pb-16">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-3">
-            <a
-              href="#/"
+            <button
+              type="button"
+              onClick={() => onBack ? onBack() : (window.location.hash = subjectConfig.routes.subject)}
               className="p-2 rounded-xl bg-white/90 hover:bg-slate-100 text-slate-700 hover:text-slate-900 dark:bg-slate-800/80 dark:hover:bg-slate-700 dark:text-slate-300 dark:hover:text-white border border-slate-200 dark:border-slate-700 transition-colors shadow-sm cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4 text-blue-600 dark:text-cyan-400" />
-            </a>
+            </button>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-mono font-bold text-blue-600 dark:text-cyan-400">LABORATORY EXPERIMENTS</span>
+                <span className="text-xs font-mono font-bold text-blue-600 dark:text-cyan-400">{subjectConfig.labsTitle}</span>
                 <span className="text-xs text-slate-400 dark:text-slate-500">•</span>
-                <span className="text-xs text-slate-500 dark:text-slate-400">DATA SCIENCE (22DS102006)</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">{subjectConfig.name.toUpperCase()} ({subjectConfig.courseCode})</span>
               </div>
               <h1 className="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">
-                Data Science Practical Curriculum
+                {subjectConfig.name} Practical Curriculum
               </h1>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <ThemeToggle />
-
             <div className="relative w-full sm:w-64">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               <input
@@ -66,9 +61,9 @@ export const ExperimentsListPage = ({ onNavigate }) => {
           </div>
         </div>
 
-        {/* Experiment Groups 1 to 10 */}
+        {/* Experiment Groups */}
         <div className="mt-6 space-y-5">
-          {Array.from({ length: 10 }, (_, i) => i + 1).map(num => {
+          {Array.from({ length: subjectConfig.labGroupCount }, (_, i) => i + 1).map((num) => {
             const parts = grouped[num] || [];
             const filteredParts = parts.filter(matchesSearch);
 
@@ -85,19 +80,23 @@ export const ExperimentsListPage = ({ onNavigate }) => {
                       {num}
                     </span>
                     <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                      Experiment {num}
+                      {subjectConfig.id === 'cloud-computing' ? `Cloud Lab ${num}` : `Experiment ${num}`}
                     </h2>
                   </div>
                   <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                    {parts.length} {parts.length === 1 ? 'part' : 'sub-experiments'}
+                    {parts.length} {parts.length === 1 ? 'lab guide' : 'sub-experiments'}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {filteredParts.map(exp => (
+                  {filteredParts.map((exp) => (
                     <div
                       key={exp.id}
-                      onClick={() => onNavigate(exp.moduleId, exp.id)}
+                      onClick={() =>
+                        onOpenLab
+                          ? onOpenLab(subjectConfig.id, exp)
+                          : onNavigate(exp.moduleId, exp.id)
+                      }
                       className="group p-3.5 rounded-xl bg-slate-50 hover:bg-blue-50/80 border border-slate-200 hover:border-blue-400 dark:bg-[#030817]/70 dark:hover:bg-[#0c234e]/80 dark:border-slate-800 dark:hover:border-cyan-400/60 transition-all cursor-pointer flex flex-col justify-between"
                     >
                       <div>
@@ -134,7 +133,6 @@ export const ExperimentsListPage = ({ onNavigate }) => {
             );
           })}
         </div>
-      </div>
     </div>
   );
 };

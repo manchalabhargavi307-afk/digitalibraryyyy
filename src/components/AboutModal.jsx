@@ -1,8 +1,11 @@
 import React from 'react';
 import { defaultStudentData } from '../data/studentData';
-import { X, User, Briefcase, GraduationCap, Code2, FolderGit2 } from 'lucide-react';
+import { useCareer } from '../context/CareerContext';
+import { X, User, Briefcase, GraduationCap, Code2, FolderGit2, Target, Trophy } from 'lucide-react';
 
 export const AboutModal = ({ isOpen, onClose }) => {
+  const { targetRole, submittedProjects } = useCareer();
+
   if (!isOpen) return null;
 
   let student = defaultStudentData;
@@ -30,6 +33,12 @@ export const AboutModal = ({ isOpen, onClose }) => {
           <div>
             <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{student.name}</h2>
             <p className="text-xs text-blue-600 dark:text-cyan-300 font-mono">{student.roll} • {student.institution}</p>
+            {targetRole && (
+              <span className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-cyan-500/15 border border-blue-200 dark:border-cyan-400/40 text-[11px] font-bold text-blue-700 dark:text-cyan-300">
+                <Target className="w-3 h-3" />
+                Target Role: {targetRole.title}
+              </span>
+            )}
           </div>
         </div>
 
@@ -97,9 +106,25 @@ export const AboutModal = ({ isOpen, onClose }) => {
         {/* Projects */}
         <div>
           <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wide flex items-center gap-2 mb-3">
-            <FolderGit2 className="w-4 h-4 text-blue-600 dark:text-cyan-400" /> Featured Projects
+            <FolderGit2 className="w-4 h-4 text-blue-600 dark:text-cyan-400" /> Featured &amp; Submitted Projects
           </h3>
           <div className="space-y-3">
+            {submittedProjects.map((proj) => (
+              <div key={proj.id} className="bg-emerald-50/70 dark:bg-emerald-500/10 p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-500/30">
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <Trophy className="w-3.5 h-3.5 text-amber-500" />
+                    <span>{proj.title}</span>
+                  </h4>
+                  <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-300">
+                    Submitted {proj.submittedAt}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {proj.summary || 'Completed hackathon project submitted via Digital Library.'}
+                </p>
+              </div>
+            ))}
             {resume.projects.map((proj, idx) => (
               <div key={idx} className="bg-slate-50 dark:bg-[#030817]/50 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-1">{proj.title}</h4>

@@ -1,6 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { TopNavBar } from './components/TopNavBar';
+import { DataStreamBackground } from './components/DataStreamBackground';
 import { HomePage } from './pages/HomePage';
+import { SubjectsPage } from './pages/SubjectsPage';
+import { HackathonsPage } from './pages/HackathonsPage';
+import { SkillLearnPage } from './pages/SkillLearnPage';
+import { CareersPage } from './pages/CareersPage';
 import { WorkspacePage } from './pages/WorkspacePage';
+import { CloudSandboxPage } from './pages/CloudSandboxPage';
 import { ModulesPage } from './pages/ModulesPage';
 import { ExperimentsListPage } from './pages/ExperimentsListPage';
 import { IdCardModal } from './components/IdCardModal';
@@ -12,13 +19,39 @@ export const App = () => {
     return window.location.hash || '#/';
   });
 
+  const [activeSubject, setActiveSubject] = useState(() => {
+    const hash = window.location.hash || '';
+    if (
+      hash.startsWith('#/subjects/cloud-computing') ||
+      hash.startsWith('#/cloud-')
+    ) {
+      return 'cloud-computing';
+    }
+    return 'data-science';
+  });
+
   const [isIdCardOpen, setIsIdCardOpen] = useState(false);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
+  const [zoomedImage, setZoomedImage] = useState(null);
 
   useEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash || '#/';
       setCurrentRoute(hash);
+
+      if (
+        hash.startsWith('#/subjects/cloud-computing') ||
+        hash.startsWith('#/cloud-')
+      ) {
+        setActiveSubject('cloud-computing');
+      } else if (
+        hash.startsWith('#/subjects/data-science') ||
+        hash.startsWith('#/modules') ||
+        hash.startsWith('#/module/') ||
+        hash.startsWith('#/exps')
+      ) {
+        setActiveSubject('data-science');
+      }
 
       if (hash === '#/id') {
         setIsIdCardOpen(true);
@@ -31,31 +64,63 @@ export const App = () => {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
-  const navigateTo = (modId, expId) => {
-    const newHash = `#/exp/${modId}/${expId}`;
-    window.location.hash = newHash;
-    setCurrentRoute(newHash);
-  };
-
-  const goTo = (hash) => {
-    window.location.hash = hash;
+  const goTo = useCallback((hash) => {
+    if (window.location.hash !== hash) {
+      window.location.hash = hash;
+    }
     setCurrentRoute(hash);
-  };
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, []);
+
+  const navigateToExperiment = useCallback(
+    (modId, expId) => {
+      goTo(`#/exp/${modId}/${expId}`);
+    },
+    [goTo]
+  );
+
+  const handleOpenLab = useCallback(
+    (subjectId, lab) => {
+      if (subjectId === 'cloud-computing') {
+        goTo(`#/cloud-lab/${lab.id}`);
+      } else {
+        goTo(`#/exp/${lab.moduleId}/${lab.id}`);
+      }
+    },
+    [goTo]
+  );
+
+  const handleOpenSandbox = useCallback(
+    (subjectId) => {
+      if (subjectId === 'cloud-computing') {
+        goTo('#/cloud-sandbox');
+      } else {
+        goTo('#/tools');
+      }
+    },
+    [goTo]
+  );
+
+  const handleSelectSubject = useCallback(
+    (subjectId) => {
+      setActiveSubject(subjectId);
+      goTo(`#/subjects/${subjectId}`);
+    },
+    [goTo]
+  );
 
   // Parse Hash Route
   const cleanHash = currentRoute.replace(/^#\/?/, '');
   const parts = cleanHash.split('/');
   const route = parts[0] || '';
 
-  // 1. Workspace Route: #/exp/...
+  // 1. Full-screen Data Science Pyodide Wasm IDE Routes: #/exp/... and #/tools
   if (route === 'exp') {
     let targetExp;
 
     if (parts.length >= 3) {
       const p1 = parts[1];
       const p2 = parts[2];
-
-      // Check if URL is like #/exp/4/0 or #/exp/5/1 or #/exp/4/all
       if (/^\d+$/.test(p1)) {
         targetExp = getExperimentById(p1, p2);
       } else {
@@ -72,12 +137,11 @@ export const App = () => {
         key={targetExp.id}
         expId={targetExp.id}
         moduleId={targetExp.moduleId}
-        onNavigate={navigateTo}
+        onNavigate={navigateToExperiment}
       />
     );
   }
 
-  // 2. Tools Route: #/tools
   if (route === 'tools') {
     const toolsExp = getExperimentById('tools');
     return (
@@ -85,56 +149,199 @@ export const App = () => {
         key="tools"
         expId={toolsExp.id}
         moduleId={toolsExp.moduleId}
-        onNavigate={navigateTo}
+        onNavigate={navigateToExperiment}
       />
     );
   }
 
-  // 3. Modules Route: #/modules or #/module/:id
-  if (route === 'modules') {
+  // 2. Full-screen Cloud Computing Lab & YAML/Architecture Sandbox IDE Routes
+  if (route === 'cloud-lab') {
+    const targetLabId = parts[1] || 'cc1';
     return (
-      <ModulesPage
-        moduleId={1}
-        onOpenIdCard={() => setIsIdCardOpen(true)}
-        onOpenAbout={() => setIsAboutOpen(true)}
+      <CloudSandboxPage
+        key={targetLabId}
+        labId={targetLabId}
+        onNavigate={goTo}
       />
     );
   }
 
-  if (route === 'module') {
-    const modId = parseInt(parts[1], 10) || 1;
+  if (route === 'cloud-sandbox') {
     return (
-      <ModulesPage
-        moduleId={modId}
-        onOpenIdCard={() => setIsIdCardOpen(true)}
-        onOpenAbout={() => setIsAboutOpen(true)}
+      <CloudSandboxPage
+        key="cloud-sandbox"
+        labId="sandbox"
+        onNavigate={goTo}
       />
     );
   }
 
-  // 4. Experiments Catalog: #/exps
-  if (route === 'exps') {
+  // Determine active top-level tab for the 5-tab navigation shell
+  let activeTab = 'home';
+  if (
+    route === 'subjects' ||
+    route === 'modules' ||
+    route === 'module' ||
+    route === 'exps' ||
+    route === 'cloud-modules' ||
+    route === 'cloud-module' ||
+    route === 'cloud-labs'
+  ) {
+    activeTab = 'subjects';
+  } else if (route === 'hackathons') {
+    activeTab = 'hackathons';
+  } else if (route === 'skilllearn') {
+    activeTab = 'skilllearn';
+  } else if (route === 'careers') {
+    activeTab = 'careers';
+  }
+
+  // Resolve current subject from route if explicitly specified
+  const resolvedSubject =
+    (route === 'subjects' && parts[1] === 'cloud-computing') ||
+    route === 'cloud-modules' ||
+    route === 'cloud-module' ||
+    route === 'cloud-labs'
+      ? 'cloud-computing'
+      : (route === 'subjects' && parts[1] === 'data-science') ||
+        route === 'modules' ||
+        route === 'module' ||
+        route === 'exps'
+      ? 'data-science'
+      : activeSubject;
+
+  const renderMainView = () => {
+    if (route === 'subjects') {
+      return (
+        <SubjectsPage
+          activeSubject={resolvedSubject}
+          onSelectSubject={handleSelectSubject}
+          onNavigate={goTo}
+          onOpenLab={handleOpenLab}
+          onOpenSandbox={handleOpenSandbox}
+        />
+      );
+    }
+
+    if (route === 'modules') {
+      return <ModulesPage subjectId="data-science" moduleId={1} onNavigate={goTo} />;
+    }
+
+    if (route === 'module') {
+      const modId = parseInt(parts[1], 10) || 1;
+      return <ModulesPage subjectId="data-science" moduleId={modId} onNavigate={goTo} />;
+    }
+
+    if (route === 'cloud-modules') {
+      return <ModulesPage subjectId="cloud-computing" moduleId={1} onNavigate={goTo} />;
+    }
+
+    if (route === 'cloud-module') {
+      const modId = parseInt(parts[1], 10) || 1;
+      return <ModulesPage subjectId="cloud-computing" moduleId={modId} onNavigate={goTo} />;
+    }
+
+    if (route === 'exps') {
+      return (
+        <ExperimentsListPage
+          subjectId="data-science"
+          onNavigate={navigateToExperiment}
+          onOpenLab={handleOpenLab}
+          onBack={() => goTo('#/subjects/data-science')}
+        />
+      );
+    }
+
+    if (route === 'cloud-labs') {
+      return (
+        <ExperimentsListPage
+          subjectId="cloud-computing"
+          onNavigate={navigateToExperiment}
+          onOpenLab={handleOpenLab}
+          onBack={() => goTo('#/subjects/cloud-computing')}
+        />
+      );
+    }
+
+    if (route === 'hackathons') {
+      return (
+        <HackathonsPage
+          onOpenPlayground={() => goTo('#/tools')}
+          onNavigate={goTo}
+          onOpenIdCard={() => setIsIdCardOpen(true)}
+        />
+      );
+    }
+
+    if (route === 'skilllearn') {
+      return (
+        <SkillLearnPage
+          onNavigate={goTo}
+          onOpenPlayground={() => goTo('#/tools')}
+        />
+      );
+    }
+
+    if (route === 'careers') {
+      return (
+        <CareersPage
+          onOpenAbout={() => setIsAboutOpen(true)}
+          onOpenIdCard={() => setIsIdCardOpen(true)}
+          onNavigate={goTo}
+        />
+      );
+    }
+
     return (
-      <ExperimentsListPage
-        onNavigate={navigateTo}
-      />
-    );
-  }
-
-  // 5. Default: Home Page
-  return (
-    <>
       <HomePage
-        onNavigate={navigateTo}
+        onNavigate={goTo}
+        onSelectSubject={handleSelectSubject}
+        onOpenExperiment={navigateToExperiment}
         onOpenTools={() => goTo('#/tools')}
+        onOpenIdCard={() => setIsIdCardOpen(true)}
+        onOpenAbout={() => setIsAboutOpen(true)}
+        onZoomAvatar={(src) => setZoomedImage(src)}
       />
+    );
+  };
+
+  return (
+    <div className="relative min-h-screen flex flex-col text-slate-900 dark:text-slate-100 font-sans overflow-x-hidden transition-colors duration-300">
+      <DataStreamBackground />
+
+      {/* Persistent 5-Tab Platform Top Bar */}
+      <TopNavBar
+        activeTab={activeTab}
+        activeSubject={resolvedSubject}
+        onNavigate={goTo}
+        onSelectSubject={handleSelectSubject}
+        onOpenIdCard={() => setIsIdCardOpen(true)}
+        onOpenAbout={() => setIsAboutOpen(true)}
+        onOpenPlayground={() => goTo('#/tools')}
+      />
+
+      {/* Active View */}
+      <main className="relative z-10 flex-1">{renderMainView()}</main>
+
+      {/* Unified Footer */}
+      <footer className="relative z-10 max-w-[1220px] w-full mx-auto px-4 mt-8 text-center text-xs text-slate-500 dark:text-slate-500 border-t border-slate-200 dark:border-slate-800/80 pt-5 pb-6">
+        <p>Mohan Babu University · Department of Computer Science &amp; Engineering (Data Science)</p>
+        <p className="mt-1 font-mono text-[11px] text-slate-500 dark:text-slate-600">
+          Digital Library Platform · Data Science &amp; Cloud Computing · Pyodide Wasm &amp; Cloud Architecture IDE
+        </p>
+      </footer>
+
+      {/* Global Student ID Card Modal */}
       <IdCardModal
         isOpen={isIdCardOpen}
         onClose={() => {
           setIsIdCardOpen(false);
           if (window.location.hash === '#/id') goTo('#/');
         }}
+        onZoomAvatar={(src) => setZoomedImage(src)}
       />
+
+      {/* Global About / Resume Modal */}
       <AboutModal
         isOpen={isAboutOpen}
         onClose={() => {
@@ -142,6 +349,20 @@ export const App = () => {
           if (window.location.hash === '#/about') goTo('#/');
         }}
       />
-    </>
+
+      {/* Global Avatar Zoom Lightbox */}
+      {zoomedImage && (
+        <div
+          onClick={() => setZoomedImage(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md cursor-zoom-out animate-fadeIn"
+        >
+          <img
+            src={zoomedImage}
+            alt="Enlarged view"
+            className="max-w-[90vw] max-h-[85vh] rounded-2xl border-2 border-cyan-400 shadow-2xl object-contain"
+          />
+        </div>
+      )}
+    </div>
   );
 };

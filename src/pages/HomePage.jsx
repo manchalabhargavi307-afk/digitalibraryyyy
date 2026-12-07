@@ -1,204 +1,604 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { MBU_LOGO } from '../data/assets';
-import { HeaderNav } from '../components/HeaderNav';
 import { StudentCard } from '../components/StudentCard';
-import { IdCardModal } from '../components/IdCardModal';
-import { AboutModal } from '../components/AboutModal';
-import { DataStreamBackground } from '../components/DataStreamBackground';
 import { experimentsData } from '../data/experimentsData';
-import { BookOpen, FlaskConical, Wrench, ChevronRight, X } from 'lucide-react';
+import { subjectsConfig } from '../data/subjectsConfig';
+import { hackathonItemsData } from '../data/careerHackathonData';
+import {
+  programmingLanguageTracks,
+  upcomingSkillsRoadmaps
+} from '../data/skillLearnData';
+import { useCareer } from '../context/CareerContext';
+import {
+  Database,
+  Cloud,
+  Trophy,
+  GraduationCap,
+  Briefcase,
+  Wrench,
+  ChevronRight,
+  Target,
+  Flame,
+  CheckCircle2,
+  ArrowRight,
+  Sparkles,
+  X
+} from 'lucide-react';
 
-export const HomePage = ({ onNavigate, onOpenTools }) => {
-  const [isIdCardOpen, setIsIdCardOpen] = useState(false);
-  const [isAboutOpen, setIsAboutOpen] = useState(false);
-  const [zoomedImage, setZoomedImage] = useState(null);
+const STREAK_KEY = 'skilllearn_streak_state';
+
+function getAndUpdateStreak() {
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    const raw = localStorage.getItem(STREAK_KEY);
+    if (!raw) {
+      const init = { count: 1, lastDate: today };
+      localStorage.setItem(STREAK_KEY, JSON.stringify(init));
+      return 1;
+    }
+    const parsed = JSON.parse(raw);
+    if (parsed.lastDate === today) {
+      return Math.max(1, parsed.count || 1);
+    }
+    const prev = new Date(parsed.lastDate);
+    const now = new Date(today);
+    const diffDays = Math.round((now - prev) / (1000 * 60 * 60 * 24));
+    const nextCount = diffDays === 1 ? (parsed.count || 1) + 1 : 1;
+    localStorage.setItem(STREAK_KEY, JSON.stringify({ count: nextCount, lastDate: today }));
+    return nextCount;
+  } catch {
+    return 1;
+  }
+}
+
+export const HomePage = ({
+  onNavigate,
+  onSelectSubject,
+  onOpenExperiment,
+  onOpenTools,
+  onOpenIdCard,
+  onOpenAbout,
+  onZoomAvatar
+}) => {
+  const { targetRoleId, targetRole, submittedProjects } = useCareer();
   const [activeExpModal, setActiveExpModal] = useState(null);
 
-  // Group experiments by number (1 to 10)
   const expNumbers = Array.from({ length: 10 }, (_, i) => i + 1);
 
+  // Live telemetry computed from localStorage for the 3 Bento Cards
+  const stats = useMemo(() => {
+    // 1. Active Subjects Progress
+    const dsConfig = subjectsConfig['data-science'];
+    const ccConfig = subjectsConfig['cloud-computing'];
+
+    let dsTouched = 0;
+    let ccTouched = 0;
+    try {
+      dsConfig.modules.forEach((m) => {
+        if (localStorage.getItem(`module_content_${m.id}`)) dsTouched++;
+      });
+      dsConfig.labs.forEach((l) => {
+        if (localStorage.getItem(`user_code_${l.id}`)) dsTouched++;
+      });
+      ccConfig.modules.forEach((m) => {
+        if (localStorage.getItem(`cloud-computing_module_content_${m.id}`)) ccTouched++;
+      });
+      ccConfig.labs.forEach((l) => {
+        if (localStorage.getItem(`cloud_lab_code_${l.id}`)) ccTouched++;
+      });
+    } catch {}
+
+    const dsTotal = dsConfig.modules.length + dsConfig.labs.length;
+    const ccTotal = ccConfig.modules.length + ccConfig.labs.length;
+    // Show baseline syllabus access + live lab/note edits
+    const dsPct = Math.min(100, Math.max(20, Math.round(((dsTouched + 6) / dsTotal) * 100)));
+    const ccPct = Math.min(100, Math.max(15, Math.round(((ccTouched + 2) / ccTotal) * 100)));
+
+    // 2. Career Role Milestones & Linked Hackathons
+    let roleMilestoneDone = 0;
+    let roleMilestoneTotal = targetRole ? targetRole.milestones.length : 0;
+    if (targetRole) {
+      try {
+        const saved = JSON.parse(localStorage.getItem('careers_role_milestones') || '{}');
+        roleMilestoneDone = targetRole.milestones.filter((m) => saved[m.id]).length;
+      } catch {}
+    }
+    const linkedHackathons = targetRoleId
+      ? hackathonItemsData.filter((h) => h.roleIds.includes(targetRoleId)).length
+      : hackathonItemsData.length;
+
+    // 3. SkillLearn Completion & Streak
+    const totalChallenges = programmingLanguageTracks.reduce(
+      (sum, t) => sum + t.challenges.length,
+      0
+    );
+    const totalUpcoming = upcomingSkillsRoadmaps.reduce(
+      (sum, r) => sum + r.milestones.length,
+      0
+    );
+
+    let solvedCount = 0;
+    let upcomingDone = 0;
+    try {
+      const savedSolved = JSON.parse(
+        localStorage.getItem('skilllearn_solved_challenges') || '{}'
+      );
+      solvedCount = programmingLanguageTracks.reduce(
+        (sum, t) => sum + t.challenges.filter((c) => savedSolved[c.id]).length,
+        0
+      );
+
+      const savedUpcoming = JSON.parse(
+        localStorage.getItem('skilllearn_upcoming_progress') || '{"gai-1":true}'
+      );
+      upcomingDone = upcomingSkillsRoadmaps.reduce(
+        (sum, r) => sum + r.milestones.filter((m) => savedUpcoming[m.id]).length,
+        0
+      );
+    } catch {}
+
+    const skillTotal = totalChallenges + totalUpcoming;
+    const skillDone = solvedCount + upcomingDone;
+    const skillPct = skillTotal > 0 ? Math.round((skillDone / skillTotal) * 100) : 0;
+    const streakDays = getAndUpdateStreak();
+
+    return {
+      dsPct,
+      ccPct,
+      dsTouched,
+      ccTouched,
+      roleMilestoneDone,
+      roleMilestoneTotal,
+      linkedHackathons,
+      solvedCount,
+      totalChallenges,
+      upcomingDone,
+      totalUpcoming,
+      skillPct,
+      streakDays
+    };
+  }, [targetRole, targetRoleId]);
+
   const handleExpClick = (num) => {
-    const matching = experimentsData.filter(e => e.expNumber === num);
+    const matching = experimentsData.filter((e) => e.expNumber === num);
     if (matching.length === 1) {
       const exp = matching[0];
-      onNavigate(exp.moduleId, exp.id);
+      onOpenExperiment(exp.moduleId, exp.id);
     } else if (matching.length > 1) {
       setActiveExpModal({ num, parts: matching });
     } else {
-      onNavigate(1, `${num}a`);
+      onOpenExperiment(1, `${num}a`);
     }
   };
 
   return (
-    <div className="relative min-h-screen text-slate-900 dark:text-slate-100 font-sans overflow-x-hidden transition-colors duration-300">
-      {/* Brand New Interactive Neural Constellation & Data Stream Canvas */}
-      <DataStreamBackground />
+    <div className="max-w-[1220px] mx-auto px-4 py-5 md:py-7 space-y-6">
+      {/* Top Hero Command Center Header + MBU Branding + Student Card */}
+      <div className="flex flex-col lg:flex-row gap-6 items-start justify-between">
+        <div className="flex-1 min-w-0 w-full">
+          {/* Mohan Babu University Crest Pill */}
+          <div className="inline-flex items-center gap-3 bg-white/95 dark:bg-gradient-to-r dark:from-white dark:via-cyan-50 dark:to-white px-4 py-1.5 rounded-2xl shadow-sm dark:shadow-[0_0_24px_rgba(65,183,255,0.28)] border border-slate-200/90 dark:border-cyan-200/50 mb-4">
+            <img
+              src={MBU_LOGO}
+              alt="Mohan Babu University"
+              className="h-9 sm:h-10 w-auto object-contain"
+            />
+            <div className="h-6 w-px bg-slate-200" />
+            <div className="text-left leading-tight pr-1">
+              <span className="block text-[10px] font-extrabold tracking-widest text-blue-700 uppercase">
+                Mohan Babu University
+              </span>
+              <span className="block text-[10px] font-mono text-slate-500">
+                Tirupati · Dept. of Data Science
+              </span>
+            </div>
+          </div>
 
-      <div className="relative z-10 max-w-[1180px] mx-auto px-4 py-4 md:py-6">
-        {/* University Crest Header */}
-        <div className="flex justify-center mb-4">
-          <div className="bg-white/95 dark:bg-gradient-to-r dark:from-white dark:via-cyan-50 dark:to-white px-6 py-2 rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.08)] dark:shadow-[0_0_30px_rgba(65,183,255,0.35)] border border-slate-200/80 dark:border-cyan-200/50 transform hover:scale-[1.02] transition-transform">
-            <img src={MBU_LOGO} alt="Mohan Babu University" className="h-12 md:h-14 object-contain" />
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 dark:from-cyan-300 dark:via-cyan-400 dark:to-blue-400 leading-tight">
+            STUDENT COMMAND CENTER
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-2 max-w-xl leading-relaxed">
+            Your unified academic &amp; engineering launchpad—track Data Science and Cloud Computing subjects, align your target career role with hackathons, and practice live in Pyodide WebAssembly.
+          </p>
+
+          {/* Primary Action Bar */}
+          <div className="flex flex-wrap gap-2.5 mt-4">
+            <button
+              type="button"
+              onClick={onOpenTools}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-bold text-xs shadow-lg shadow-blue-500/20 transition-all cursor-pointer"
+            >
+              <Wrench className="w-4 h-4" />
+              <span>Launch Pyodide Playground</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('#/cloud-sandbox')}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/90 hover:bg-slate-100 dark:bg-[#071430]/90 dark:hover:bg-[#0c234e] text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-cyan-500/30 font-bold text-xs shadow-sm transition-all cursor-pointer"
+            >
+              <Cloud className="w-4 h-4 text-indigo-600 dark:text-cyan-400" />
+              <span>Cloud YAML Sandbox</span>
+            </button>
           </div>
         </div>
 
-        {/* Top Hero Section */}
-        <div className="flex flex-col lg:flex-row gap-6 items-start justify-between">
-          {/* Left Brand Header & Nav */}
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-500 to-cyan-400 flex items-center justify-center text-white text-2xl shadow-lg flex-shrink-0">
-                🏠
-              </div>
-              <div>
-                <span className="block text-[11px] font-bold tracking-widest text-slate-500 dark:text-slate-400 uppercase">
-                  HOME
-                </span>
-                <h1 className="text-3xl md:text-5xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 dark:from-cyan-300 dark:via-cyan-400 dark:to-blue-400 leading-tight drop-shadow-sm">
-                  DATA SCIENCE
-                </h1>
-                <p className="text-xs md:text-sm font-semibold tracking-widest text-slate-600 dark:text-slate-400 uppercase mt-0.5">
-                  SUBJECT: DIGITAL LIBRARY
-                </p>
-              </div>
-            </div>
-
-            {/* Navigation Pills with Theme Toggle */}
-            <HeaderNav
-              currentHash="#/"
-              onOpenIdCard={() => setIsIdCardOpen(true)}
-              onOpenAbout={() => setIsAboutOpen(true)}
-            />
-          </div>
-
-          {/* Right Student Profile Card */}
+        {/* Preserved Student Details / Digital ID Card Widget */}
+        <div className="w-full lg:w-auto">
           <StudentCard
-            onOpenIdCard={() => setIsIdCardOpen(true)}
-            onOpenAbout={() => setIsAboutOpen(true)}
-            onZoomAvatar={(src) => setZoomedImage(src)}
+            onOpenIdCard={onOpenIdCard}
+            onOpenAbout={onOpenAbout}
+            onZoomAvatar={onZoomAvatar}
           />
         </div>
+      </div>
 
-        {/* Dashboard Grid Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mt-7">
-          {/* Card 1: MODULES */}
-          <div className="bg-white/90 dark:bg-gradient-to-br dark:from-[#0c234e]/85 dark:to-[#040f25]/85 border border-slate-200/90 dark:border-[rgba(125,190,255,0.22)] rounded-2xl p-5 shadow-xl backdrop-blur-xl hover:border-blue-400 dark:hover:border-cyan-400/50 transition-all flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <span className="text-lg">📚</span> MODULES
-                </h2>
-                <span className="text-xs text-blue-600 dark:text-cyan-300 font-mono font-medium">5 Modules</span>
+      {/* 3 QUICK-ACCESS BENTO CARDS */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {/* BENTO CARD 1: Active Subjects Progress (Data Science & Cloud Computing) */}
+        <div className="bg-white/90 dark:bg-gradient-to-br dark:from-[#0c234e]/85 dark:to-[#040f25]/85 border border-slate-200/90 dark:border-[rgba(125,190,255,0.22)] rounded-2xl p-5 shadow-xl backdrop-blur-xl flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-600/25 text-blue-600 dark:text-cyan-300 flex items-center justify-center">
+                  <Database className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                    Active Subjects
+                  </h2>
+                  <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                    2 Enrolled Courses
+                  </span>
+                </div>
               </div>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mb-4">
-                Comprehensive lecture notes, 3Vs of data, preprocessing, and statistical analytics.
-              </p>
-              <div className="flex flex-wrap gap-2.5">
-                {[1, 2, 3, 4, 5].map(num => (
-                  <a
-                    key={num}
-                    href={`#/module/${num}`}
-                    className="min-w-[54px] px-4 py-2.5 text-center font-bold text-lg rounded-xl bg-slate-100 hover:bg-gradient-to-r hover:from-blue-600 hover:to-cyan-500 text-slate-800 hover:text-white border border-slate-200 hover:border-blue-400 dark:bg-[#030817] dark:hover:bg-gradient-to-r dark:hover:from-blue-600 dark:hover:to-cyan-500 dark:text-slate-200 dark:hover:text-white dark:border-[rgba(125,190,255,0.20)] dark:hover:border-cyan-400 transition-all shadow-sm cursor-pointer"
-                  >
-                    {num}
-                  </a>
-                ))}
-              </div>
+              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-cyan-500/15 dark:text-cyan-300 border border-blue-200 dark:border-cyan-500/30">
+                Live
+              </span>
             </div>
 
-            <div className="mt-5 pt-3 border-t border-slate-200 dark:border-slate-700/40">
-              <a
-                href="#/modules"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-cyan-300 dark:hover:text-cyan-200"
-              >
-                <span>Browse All Syllabus Notes</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </a>
-            </div>
-          </div>
-
-          {/* Card 2: LAB EXPERIMENTS */}
-          <div className="bg-white/90 dark:bg-gradient-to-br dark:from-[#0c234e]/85 dark:to-[#040f25]/85 border border-slate-200/90 dark:border-[rgba(125,190,255,0.22)] rounded-2xl p-5 shadow-xl backdrop-blur-xl hover:border-blue-400 dark:hover:border-cyan-400/50 transition-all flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <span className="text-lg">🧪</span> LAB EXPERIMENTS
-                </h2>
-                <span className="text-xs text-blue-600 dark:text-cyan-300 font-mono font-medium">10 Labs (25 Parts)</span>
-              </div>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mb-4">
-                Interactive Python lab codes with real-time compilation, plots, and expected outputs.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {expNumbers.map(num => {
-                  const parts = experimentsData.filter(e => e.expNumber === num);
-                  const hasSub = parts.length > 1;
-                  return (
-                    <button
-                      key={num}
-                      onClick={() => handleExpClick(num)}
-                      className="min-w-[48px] px-3.5 py-2 text-center font-bold text-base rounded-xl bg-slate-100 hover:bg-gradient-to-r hover:from-blue-600 hover:to-cyan-500 text-slate-800 hover:text-white border border-slate-200 hover:border-blue-400 dark:bg-[#030817] dark:hover:bg-gradient-to-r dark:hover:from-blue-600 dark:hover:to-cyan-500 dark:text-slate-200 dark:hover:text-white dark:border-[rgba(125,190,255,0.20)] dark:hover:border-cyan-400 transition-all relative group shadow-sm cursor-pointer"
-                    >
-                      {num}
-                      {hasSub && (
-                        <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-blue-600 dark:bg-cyan-400 ring-2 ring-white dark:ring-[#030817]"></span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="mt-5 pt-3 border-t border-slate-200 dark:border-slate-700/40">
-              <a
-                href="#/exps"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-cyan-300 dark:hover:text-cyan-200"
-              >
-                <span>View Full Lab Directory</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </a>
-            </div>
-          </div>
-
-          {/* Card 3: TOOLS / PYTHON PLAYGROUND */}
-          <div className="bg-white/90 dark:bg-gradient-to-br dark:from-[#0c234e]/85 dark:to-[#040f25]/85 border border-slate-200/90 dark:border-[rgba(125,190,255,0.22)] rounded-2xl p-5 shadow-xl backdrop-blur-xl hover:border-blue-400 dark:hover:border-cyan-400/50 transition-all flex flex-col justify-between md:col-span-2 lg:col-span-1">
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <span className="text-lg">🛠️</span> TOOLS & PLAYGROUND
-                </h2>
-                <span className="text-xs text-emerald-600 dark:text-emerald-400 font-mono font-medium">Pyodide Wasm</span>
-              </div>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mb-4">
-                Run real Data Science experiments directly in the browser with Pyodide without installing Python locally.
-              </p>
-              <div className="p-3 bg-slate-50 dark:bg-[#030817]/80 rounded-xl border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 space-y-1.5 font-mono">
-                <div>✓ NumPy, Pandas, Scipy</div>
-                <div>✓ Matplotlib & Seaborn Graphics</div>
-                <div>✓ Scikit-Learn ML Models</div>
-              </div>
-            </div>
-
-            <div className="mt-5 pt-3 border-t border-slate-200 dark:border-slate-700/40">
+            <div className="space-y-3 mt-3">
+              {/* Data Science Progress Row */}
               <button
-                onClick={() => {
-                  if (onOpenTools) onOpenTools();
-                  else window.location.hash = '#/tools';
-                }}
-                className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-blue-500/20 dark:shadow-cyan-500/20 transition-all cursor-pointer"
+                type="button"
+                onClick={() => onSelectSubject('data-science')}
+                className="w-full text-left p-3 rounded-xl bg-slate-50/90 hover:bg-blue-50/70 dark:bg-[#030817]/75 dark:hover:bg-[#0c234e]/75 border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-cyan-400/50 transition-all group cursor-pointer"
               >
-                <Wrench className="w-4 h-4" />
-                <span>Launch Interactive Playground</span>
+                <div className="flex items-center justify-between text-xs mb-1">
+                  <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <Database className="w-3.5 h-3.5 text-blue-600 dark:text-cyan-400" />
+                    Data Science
+                  </span>
+                  <span className="font-mono font-bold text-blue-600 dark:text-cyan-300">
+                    {stats.dsPct}%
+                  </span>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden mb-1.5">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-blue-600 to-cyan-400"
+                    style={{ width: `${stats.dsPct}%` }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                  <span>5 Modules · 10 Python Labs</span>
+                  <span className="text-blue-600 dark:text-cyan-400 group-hover:underline">
+                    Open →
+                  </span>
+                </div>
+              </button>
+
+              {/* Cloud Computing Progress Row */}
+              <button
+                type="button"
+                onClick={() => onSelectSubject('cloud-computing')}
+                className="w-full text-left p-3 rounded-xl bg-slate-50/90 hover:bg-indigo-50/70 dark:bg-[#030817]/75 dark:hover:bg-[#0c234e]/75 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-cyan-400/50 transition-all group cursor-pointer"
+              >
+                <div className="flex items-center justify-between text-xs mb-1">
+                  <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <Cloud className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                    Cloud Computing
+                  </span>
+                  <span className="font-mono font-bold text-indigo-600 dark:text-cyan-300">
+                    {stats.ccPct}%
+                  </span>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden mb-1.5">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-cyan-400"
+                    style={{ width: `${stats.ccPct}%` }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                  <span>5 Modules · 6 Cloud Labs</span>
+                  <span className="text-indigo-600 dark:text-cyan-400 group-hover:underline">
+                    Open →
+                  </span>
+                </div>
               </button>
             </div>
           </div>
+
+          <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700/40 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => onNavigate('#/exps')}
+              className="text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-cyan-300 dark:hover:text-cyan-200 cursor-pointer"
+            >
+              DS Lab Directory
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('#/cloud-labs')}
+              className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-300 dark:hover:text-cyan-200 cursor-pointer"
+            >
+              Cloud Lab Directory
+            </button>
+          </div>
         </div>
 
-        {/* Footer info */}
-        <footer className="mt-12 text-center text-xs text-slate-500 dark:text-slate-500 border-t border-slate-200 dark:border-slate-800/80 pt-6 pb-4">
-          <p>Mohan Babu University · Department of Computer Science & Engineering (Data Science)</p>
-          <p className="mt-1 font-mono text-[11px] text-slate-500 dark:text-slate-600">Course Code: 22DS102006 • Student Portal v2.0</p>
-        </footer>
+        {/* BENTO CARD 2: Current Target Career Role -> 1-Click Linked Hackathons */}
+        <div className="bg-white/90 dark:bg-gradient-to-br dark:from-[#0c234e]/85 dark:to-[#040f25]/85 border border-slate-200/90 dark:border-[rgba(125,190,255,0.22)] rounded-2xl p-5 shadow-xl backdrop-blur-xl flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-300 flex items-center justify-center">
+                  <Target className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                    Target Career Goal
+                  </h2>
+                  <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                    Synced with Hackathons
+                  </span>
+                </div>
+              </div>
+              {submittedProjects.length > 0 && (
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
+                  {submittedProjects.length} Built
+                </span>
+              )}
+            </div>
+
+            {targetRole ? (
+              <div className="p-3.5 rounded-xl bg-gradient-to-br from-blue-50/90 to-cyan-50/70 dark:from-[#071a3e] dark:to-[#030b1e] border border-blue-200 dark:border-cyan-500/30 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-base font-black text-slate-900 dark:text-white">
+                    {targetRole.title}
+                  </span>
+                  <Sparkles className="w-4 h-4 text-amber-500 flex-shrink-0" />
+                </div>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2">
+                  {targetRole.summary}
+                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-mono">
+                  <span className="text-blue-700 dark:text-cyan-300 font-semibold">
+                    Milestones: {stats.roleMilestoneDone}/{stats.roleMilestoneTotal}
+                  </span>
+                  <span className="text-amber-700 dark:text-amber-300 font-semibold">
+                    {stats.linkedHackathons} Matched Hackathon{stats.linkedHackathons === 1 ? '' : 's'}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#030817]/75 border border-dashed border-slate-300 dark:border-slate-700 space-y-2">
+                <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                  No Target Role Selected Yet
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                  Pick Data Scientist, Cloud Solutions Architect, ML Engineer, or Full-Stack AI Developer in Careers to personalize recommended hackathons.
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700/40 flex flex-col sm:flex-row gap-2">
+            {targetRole ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('#/hackathons')}
+                  className="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-md cursor-pointer"
+                >
+                  <Trophy className="w-3.5 h-3.5" />
+                  <span>Linked Hackathons</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('#/careers')}
+                  className="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold border border-slate-200 dark:border-slate-700 cursor-pointer"
+                >
+                  Switch
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onNavigate('#/careers')}
+                className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-md cursor-pointer"
+              >
+                <Briefcase className="w-3.5 h-3.5" />
+                <span>Select Target Role in Careers</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* BENTO CARD 3: SkillLearn Streak & Completion Stats */}
+        <div className="bg-white/90 dark:bg-gradient-to-br dark:from-[#0c234e]/85 dark:to-[#040f25]/85 border border-slate-200/90 dark:border-[rgba(125,190,255,0.22)] rounded-2xl p-5 shadow-xl backdrop-blur-xl flex flex-col justify-between md:col-span-2 lg:col-span-1">
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
+                  <GraduationCap className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                    SkillLearn Stats
+                  </h2>
+                  <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                    Languages &amp; Roadmaps
+                  </span>
+                </div>
+              </div>
+
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-300 border border-orange-200 dark:border-orange-500/30">
+                <Flame className="w-3.5 h-3.5" />
+                {stats.streakDays}d Streak
+              </span>
+            </div>
+
+            {/* Completion Bar */}
+            <div className="mb-3">
+              <div className="flex justify-between text-[11px] font-mono mb-1">
+                <span className="text-slate-500 dark:text-slate-400">Overall Mastery</span>
+                <span className="font-bold text-emerald-600 dark:text-emerald-300">
+                  {stats.skillPct}%
+                </span>
+              </div>
+              <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-300"
+                  style={{ width: `${stats.skillPct}%` }}
+                />
+              </div>
+            </div>
+
+            {/* 2 Mini Stat Tiles */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#030817]/75 border border-slate-200 dark:border-slate-800">
+                <span className="block text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                  Challenges Solved
+                </span>
+                <span className="text-lg font-black text-slate-900 dark:text-white">
+                  {stats.solvedCount}
+                  <span className="text-xs font-mono font-normal text-slate-500">
+                    /{stats.totalChallenges}
+                  </span>
+                </span>
+                <span className="block text-[10px] text-blue-600 dark:text-cyan-400">
+                  Py · SQL · Java · Go
+                </span>
+              </div>
+
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#030817]/75 border border-slate-200 dark:border-slate-800">
+                <span className="block text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                  Upcoming Skills
+                </span>
+                <span className="text-lg font-black text-slate-900 dark:text-white">
+                  {stats.upcomingDone}
+                  <span className="text-xs font-mono font-normal text-slate-500">
+                    /{stats.totalUpcoming}
+                  </span>
+                </span>
+                <span className="block text-[10px] text-emerald-600 dark:text-emerald-400">
+                  GenAI · MLOps · Sec
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700/40">
+            <button
+              type="button"
+              onClick={() => onNavigate('#/skilllearn')}
+              className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-cyan-500 hover:from-emerald-500 hover:to-cyan-400 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-md cursor-pointer"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Continue SkillLearn</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Compact Quick-Launch Dock for Data Science Modules & Labs */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Data Science Modules Quick Dock */}
+        <div className="bg-white/90 dark:bg-[#071430]/85 border border-slate-200/90 dark:border-[rgba(125,190,255,0.22)] rounded-2xl p-5 shadow-lg backdrop-blur-xl">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+              Quick Jump · Syllabus Modules
+            </h3>
+            <button
+              type="button"
+              onClick={() => onSelectSubject('data-science')}
+              className="text-xs font-semibold text-blue-600 dark:text-cyan-400 hover:underline cursor-pointer"
+            >
+              All Subjects →
+            </button>
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-mono font-bold text-blue-600 dark:text-cyan-400 w-24">
+                Data Science:
+              </span>
+              {[1, 2, 3, 4, 5].map((num) => (
+                <button
+                  key={`ds-m-${num}`}
+                  type="button"
+                  onClick={() => onNavigate(`#/module/${num}`)}
+                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-blue-600 text-slate-800 hover:text-white dark:bg-[#030817] dark:hover:bg-blue-600 dark:text-slate-200 border border-slate-200 dark:border-slate-800 transition-all cursor-pointer"
+                >
+                  M{num}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-mono font-bold text-indigo-600 dark:text-indigo-300 w-24">
+                Cloud Comp.:
+              </span>
+              {[1, 2, 3, 4, 5].map((num) => (
+                <button
+                  key={`cc-m-${num}`}
+                  type="button"
+                  onClick={() => onNavigate(`#/cloud-module/${num}`)}
+                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-indigo-600 text-slate-800 hover:text-white dark:bg-[#030817] dark:hover:bg-indigo-600 dark:text-slate-200 border border-slate-200 dark:border-slate-800 transition-all cursor-pointer"
+                >
+                  M{num}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Data Science Lab Experiments Quick Dock */}
+        <div className="bg-white/90 dark:bg-[#071430]/85 border border-slate-200/90 dark:border-[rgba(125,190,255,0.22)] rounded-2xl p-5 shadow-lg backdrop-blur-xl">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+              Quick Jump · Python Lab Experiments (1–10)
+            </h3>
+            <button
+              type="button"
+              onClick={() => onNavigate('#/exps')}
+              className="text-xs font-semibold text-blue-600 dark:text-cyan-400 hover:underline cursor-pointer"
+            >
+              Full Directory →
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {expNumbers.map((num) => {
+              const parts = experimentsData.filter((e) => e.expNumber === num);
+              const hasSub = parts.length > 1;
+              return (
+                <button
+                  key={num}
+                  type="button"
+                  onClick={() => handleExpClick(num)}
+                  className="min-w-[44px] px-3 py-1.5 text-center font-bold text-xs rounded-xl bg-slate-100 hover:bg-gradient-to-r hover:from-blue-600 hover:to-cyan-500 text-slate-800 hover:text-white border border-slate-200 dark:bg-[#030817] dark:text-slate-200 dark:border-slate-800 transition-all relative shadow-sm cursor-pointer"
+                >
+                  {num}
+                  {hasSub && (
+                    <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-blue-600 dark:bg-cyan-400 ring-2 ring-white dark:ring-[#030817]" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       {/* Sub-experiment Picker Modal */}
@@ -206,8 +606,9 @@ export const HomePage = ({ onNavigate, onOpenTools }) => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 dark:bg-black/80 backdrop-blur-sm animate-fadeIn">
           <div className="relative w-full max-w-md bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-cyan-500/40 rounded-2xl p-5 shadow-2xl">
             <button
+              type="button"
               onClick={() => setActiveExpModal(null)}
-              className="absolute top-4 right-4 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white p-1 rounded-md"
+              className="absolute top-4 right-4 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white p-1 rounded-md cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -219,14 +620,15 @@ export const HomePage = ({ onNavigate, onOpenTools }) => {
               This laboratory exercise contains {activeExpModal.parts.length} distinct parts:
             </p>
             <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-              {activeExpModal.parts.map(part => (
+              {activeExpModal.parts.map((part) => (
                 <button
                   key={part.id}
+                  type="button"
                   onClick={() => {
                     const mId = part.moduleId;
                     const pId = part.id;
                     setActiveExpModal(null);
-                    onNavigate(mId, pId);
+                    onOpenExperiment(mId, pId);
                   }}
                   className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-400 dark:bg-[#090e1a] dark:hover:bg-blue-900/30 dark:border-slate-800 dark:hover:border-cyan-500/50 transition-all flex items-center justify-between group cursor-pointer"
                 >
@@ -245,33 +647,6 @@ export const HomePage = ({ onNavigate, onOpenTools }) => {
           </div>
         </div>
       )}
-
-      {/* Lightbox for Zoomed Image */}
-      {zoomedImage && (
-        <div
-          onClick={() => setZoomedImage(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md cursor-zoom-out animate-fadeIn"
-        >
-          <img
-            src={zoomedImage}
-            alt="Enlarged view"
-            className="max-w-[90vw] max-h-[85vh] rounded-2xl border-2 border-cyan-400 shadow-2xl object-contain"
-          />
-        </div>
-      )}
-
-      {/* ID Card Modal */}
-      <IdCardModal
-        isOpen={isIdCardOpen}
-        onClose={() => setIsIdCardOpen(false)}
-        onZoomAvatar={(src) => setZoomedImage(src)}
-      />
-
-      {/* About Me Modal */}
-      <AboutModal
-        isOpen={isAboutOpen}
-        onClose={() => setIsAboutOpen(false)}
-      />
     </div>
   );
 };

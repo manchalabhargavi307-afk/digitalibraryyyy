@@ -1,14 +1,17 @@
-import React, { useState } from 'react';
-import { modulesData } from '../data/modulesData';
-import { DataStreamBackground } from '../components/DataStreamBackground';
-import { ThemeToggle } from '../components/ThemeToggle';
-import { ArrowLeft, BookOpen, Edit3, Check, RotateCcw, Search, ChevronRight } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { getSubjectConfig } from '../data/subjectsConfig';
+import { ArrowLeft, Edit3, Check, RotateCcw } from 'lucide-react';
 
-export const ModulesPage = ({ moduleId = 1, onOpenIdCard, onOpenAbout }) => {
-  const currentModIndex = Math.max(0, Math.min(modulesData.length - 1, (parseInt(moduleId, 10) || 1) - 1));
-  const currentModule = modulesData[currentModIndex];
+export const ModulesPage = ({ subjectId = 'data-science', moduleId = 1, onNavigate }) => {
+  const subjectConfig = getSubjectConfig(subjectId);
+  const modulesList = subjectConfig.modules;
+  const currentModIndex = Math.max(0, Math.min(modulesList.length - 1, (parseInt(moduleId, 10) || 1) - 1));
+  const currentModule = modulesList[currentModIndex];
 
-  const storageKey = `module_content_${currentModule.id}`;
+  const storageKey =
+    subjectConfig.id === 'data-science'
+      ? `module_content_${currentModule.id}`
+      : `${subjectConfig.id}_module_content_${currentModule.id}`;
   const [content, setContent] = useState(() => {
     try {
       return localStorage.getItem(storageKey) || currentModule.html;
@@ -19,6 +22,16 @@ export const ModulesPage = ({ moduleId = 1, onOpenIdCard, onOpenAbout }) => {
 
   const [isEditing, setIsEditing] = useState(false);
   const [editedHtml, setEditedHtml] = useState(content);
+
+  useEffect(() => {
+    let loaded = currentModule.html;
+    try {
+      loaded = localStorage.getItem(storageKey) || currentModule.html;
+    } catch {}
+    setContent(loaded);
+    setEditedHtml(loaded);
+    setIsEditing(false);
+  }, [currentModule.id, currentModule.html, storageKey]);
 
   const handleSave = () => {
     setContent(editedHtml);
@@ -42,24 +55,22 @@ export const ModulesPage = ({ moduleId = 1, onOpenIdCard, onOpenAbout }) => {
   };
 
   return (
-    <div className="relative min-h-screen text-slate-900 dark:text-slate-100 font-sans pb-12 transition-colors duration-300">
-      <DataStreamBackground />
-
-      <div className="relative z-10 max-w-[1100px] mx-auto px-4 py-5">
+    <div className="max-w-[1100px] mx-auto px-4 py-6 pb-12">
         {/* Header Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-3">
-            <a
-              href="#/"
+            <button
+              type="button"
+              onClick={() => onNavigate ? onNavigate(subjectConfig.routes.subject) : (window.location.hash = subjectConfig.routes.subject)}
               className="p-2 rounded-xl bg-white/90 hover:bg-slate-100 text-slate-700 hover:text-slate-900 dark:bg-slate-800/80 dark:hover:bg-slate-700 dark:text-slate-300 dark:hover:text-white border border-slate-200 dark:border-slate-700 transition-colors shadow-sm cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4 text-blue-600 dark:text-cyan-400" />
-            </a>
+            </button>
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-mono font-bold text-blue-600 dark:text-cyan-400">MODULE {currentModule.id}</span>
                 <span className="text-xs text-slate-400 dark:text-slate-500">•</span>
-                <span className="text-xs text-slate-500 dark:text-slate-400">DATA SCIENCE (22DS102006)</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">{subjectConfig.name.toUpperCase()} ({subjectConfig.courseCode})</span>
               </div>
               <h1 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white mt-0.5">
                 {currentModule.title}
@@ -68,8 +79,6 @@ export const ModulesPage = ({ moduleId = 1, onOpenIdCard, onOpenAbout }) => {
           </div>
 
           <div className="flex items-center gap-2">
-            <ThemeToggle />
-
             {isEditing ? (
               <>
                 <button
@@ -98,10 +107,15 @@ export const ModulesPage = ({ moduleId = 1, onOpenIdCard, onOpenAbout }) => {
 
         {/* Module Switcher Tabs */}
         <div className="flex items-center gap-2 overflow-x-auto py-3 my-2 scrollbar-none">
-          {modulesData.map((m) => (
-            <a
+          {modulesList.map((m) => (
+            <button
               key={m.id}
-              href={`#/module/${m.id}`}
+              type="button"
+              onClick={() =>
+                onNavigate
+                  ? onNavigate(`${subjectConfig.routes.modulesBase}/${m.id}`)
+                  : (window.location.hash = `${subjectConfig.routes.modulesBase}/${m.id}`)
+              }
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${
                 m.id === currentModule.id
                   ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white border-blue-500 shadow-md'
@@ -109,7 +123,7 @@ export const ModulesPage = ({ moduleId = 1, onOpenIdCard, onOpenAbout }) => {
               }`}
             >
               Module {m.id}
-            </a>
+            </button>
           ))}
         </div>
 
@@ -135,7 +149,6 @@ export const ModulesPage = ({ moduleId = 1, onOpenIdCard, onOpenAbout }) => {
             />
           )}
         </div>
-      </div>
     </div>
   );
 };

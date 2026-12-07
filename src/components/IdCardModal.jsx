@@ -1,9 +1,12 @@
 import React from 'react';
 import { MBU_LOGO } from '../data/assets';
 import { defaultStudentData } from '../data/studentData';
-import { X, Award, ShieldCheck } from 'lucide-react';
+import { useCareer } from '../context/CareerContext';
+import { X, Award, ShieldCheck, Target, Trophy } from 'lucide-react';
 
 export const IdCardModal = ({ isOpen, onClose, onZoomAvatar }) => {
+  const { targetRole, submittedProjects } = useCareer();
+
   if (!isOpen) return null;
 
   let student = defaultStudentData;
@@ -54,6 +57,13 @@ export const IdCardModal = ({ isOpen, onClose, onZoomAvatar }) => {
         <h3 className="text-xl font-bold text-slate-900 dark:text-white tracking-wide">{student.name}</h3>
         <p className="font-mono text-blue-600 dark:text-cyan-300 font-semibold text-sm mt-0.5">{student.roll}</p>
 
+        {targetRole && (
+          <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 dark:bg-cyan-500/15 border border-blue-200 dark:border-cyan-400/40 text-[11px] font-bold text-blue-700 dark:text-cyan-300">
+            <Target className="w-3.5 h-3.5" />
+            <span>Career Goal: {targetRole.title}</span>
+          </div>
+        )}
+
         {/* Details list */}
         <div className="bg-slate-50 dark:bg-[#030817]/70 border border-slate-200 dark:border-slate-700/60 rounded-xl p-3.5 my-4 text-left text-xs">
           <dl className="grid grid-cols-[85px_1fr] gap-y-1.5">
@@ -75,6 +85,31 @@ export const IdCardModal = ({ isOpen, onClose, onZoomAvatar }) => {
             </dd>
           </dl>
         </div>
+
+        {/* Submitted Hackathon Builds on ID Card */}
+        {submittedProjects.length > 0 && (
+          <div className="bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-3 mb-4 text-left">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
+                <Trophy className="w-3.5 h-3.5" />
+                Verified Hackathon Builds ({submittedProjects.length})
+              </span>
+            </div>
+            <div className="space-y-1 max-h-24 overflow-y-auto pr-1">
+              {submittedProjects.map((proj) => (
+                <div
+                  key={proj.id}
+                  className="text-[11px] font-semibold text-slate-800 dark:text-slate-100 flex items-center justify-between gap-2"
+                >
+                  <span className="truncate">• {proj.title}</span>
+                  <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 flex-shrink-0">
+                    {proj.submittedAt}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-200 dark:border-slate-700/50">
           <span className="flex items-center gap-1 font-medium">
